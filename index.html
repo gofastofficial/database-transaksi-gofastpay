@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GoFast Admin - Buku Piutang & Transaksi</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #00875A; 
+            --primary-hover: #006C48;
+            --secondary-color: #0A2540; 
+            --bg-color: #F4F7F9;
+            --card-bg: #FFFFFF;
+            --text-main: #1A202C;
+            --text-muted: #64748B;
+            --border-color: #E2E8F0;
+            --danger-color: #EF4444;
+            --warning-color: #F59E0B;
+            --success-color: #10B981;
+            --info-color: #3B82F6;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .header-title { text-align: center; margin-bottom: 25px; color: var(--secondary-color); }
+        .header-title h1 { font-size: 24px; font-weight: 700; }
+        .header-title span { color: var(--primary-color); }
+
+        .main-wrapper { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+        /* Dashboard Global (Bisa di-klik) */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .stat-card {
+            background: var(--card-bg); padding: 20px; border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03); border-left: 5px solid var(--primary-color);
+            cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; position: relative;
+        }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1); }
+        .stat-card.profit { border-left-color: var(--success-color); }
+        .stat-card.bon { border-left-color: var(--danger-color); }
+        .stat-title { font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+        .stat-value { font-size: 24px; font-weight: 700; margin-top: 5px; color: var(--secondary-color); }
+        .stat-hint { font-size: 11px; color: var(--info-color); margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+
+        .card { background: var(--card-bg); padding: 25px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03); }
+        h2 { font-size: 16px; margin-bottom: 20px; color: var(--secondary-color); border-bottom: 2px solid var(--bg-color); padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* Form Layout */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: var(--secondary-color); }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px 12px; border: 1px solid var(--border-color);
+            border-radius: 8px; font-family: inherit; font-size: 14px; background-color: #FAFAFA;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary-color); outline: none; background-color: #FFF;}
+        
+        .btn-submit {
+            background-color: var(--primary-color); color: white; border: none; padding: 12px 20px;
+            border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; width: 100%;
+            margin-top: 10px; transition: background 0.3s;
+        }
+        .btn-submit:hover { background-color: var(--primary-hover); }
+        .btn-pay { background-color: var(--info-color); }
+        .btn-pay:hover { background-color: #2563EB; }
+        
+        /* Tombol Export */
+        .btn-export {
+            background-color: #10B981; color: white; border: none; padding: 8px 12px; border-radius: 6px;
+            font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: 0.2s;
+        }
+        .btn-export:hover { background-color: #059669; }
+
+        /* Reseller Summary Box */
+        .reseller-summary {
+            background-color: #F8FAFC; border: 1px solid var(--border-color); border-radius: 12px;
+            padding: 15px; margin-bottom: 20px; display: none;
+        }
+        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center;}
+        .summary-box h4 { font-size: 12px; color: var(--text-muted); margin-bottom: 4px;}
+        .summary-box p { font-size: 18px; font-weight: 700; color: var(--secondary-color);}
+        .sisa-bon p { color: var(--danger-color); }
+
+        /* Actions Bar (Filter & Export) */
+        .actions-bar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;
+            background: #F8FAFC; padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 20px;
+        }
+        .filter-section { display: flex; gap: 15px; align-items: center;}
+        .filter-section select { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); font-family: inherit; min-width: 200px; font-weight: bold;}
+        .export-group { display: flex; gap: 10px; }
+
+        /* Table */
+        .table-responsive { overflow-x: auto; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+        th, td { border-bottom: 1px solid var(--border-color); padding: 12px; text-align: left; font-size: 13px; }
+        th { background-color: #FAFAFA; color: var(--text-muted); font-weight: 600; }
+        tbody tr:hover { background-color: #F8FAFC; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+        .badge-lunas { background-color: #D1FAE5; color: #065F46; }
+        .badge-bon { background-color: #FEE2E2; color: #991B1B; }
+        .btn-delete { background-color: #FEE2E2; color: #EF4444; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; }
+
+        /* MODAL STYLING */
+        .modal {
+            display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s;
+        }
+        .modal.show { display: flex; opacity: 1; }
+        .modal-content {
+            background-color: #fff; padding: 25px; border-radius: 16px; width: 90%; max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); position: relative; max-height: 80vh; display: flex; flex-direction: column;
+        }
+        .close-btn { position: absolute; top: 20px; right: 20px; font-size: 24px; cursor: pointer; color: #94A3B8; line-height: 1; }
+        .close-btn:hover { color: #1E293B; }
+        .modal-header h3 { color: var(--secondary-color); margin-bottom: 5px; font-size: 18px; }
+        .modal-header p { font-size: 13px; color: var(--text-muted); margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+        .modal-body { overflow-y: auto; font-size: 13px; }
+        .history-list { list-style: none; padding: 0; }
+        .history-list li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #E2E8F0; }
+        .history-list li:last-child { border-bottom: none; }
+        .history-total { font-weight: 700; font-size: 16px; color: var(--secondary-color); text-align: right; margin-top: 15px; padding-top: 15px; border-top: 2px solid var(--border-color); }
+
+        @media (max-width: 768px) {
+            .summary-grid { grid-template-columns: 1fr; }
+            .actions-bar { flex-direction: column; align-items: flex-start; }
+            .export-group { width: 100%; }
+            .export-group button { flex: 1; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-title">
+        <h1>GoFast <span>Admin</span></h1>
+        <p style="font-size: 14px; color: var(--text-muted);">Sistem Pencatatan Transaksi & Buku Piutang</p>
+    </div>
+
+    <div class="main-wrapper">
+        
+        <div class="dashboard-grid">
+            <div class="stat-card" onclick="openModal('omset')">
+                <div class="stat-title">Total Omset Global</div>
+                <div class="stat-value" id="globalOmset">Rp 0</div>
+                <div class="stat-hint">🔍 Klik Cek Rincian</div>
+            </div>
+            <div class="stat-card profit" onclick="openModal('laba')">
+                <div class="stat-title">Total Laba Bersih</div>
+                <div class="stat-value" id="globalProfit">Rp 0</div>
+                <div class="stat-hint" style="color: var(--success-color);">🔍 Klik Cek Rincian</div>
+            </div>
+            <div class="stat-card bon" onclick="openModal('piutang')">
+                <div class="stat-title">Sisa Piutang Berjalan</div>
+                <div class="stat-value" id="globalPiutang">Rp 0</div>
+                <div class="stat-hint" style="color: var(--danger-color);">🔍 Klik Cek Rincian</div>
+            </div>
+        </div>
+
+        <div class="form-grid" style="gap: 20px;">
+            <div class="card">
+                <h2>1. Input Transaksi Baru</h2>
+                <form id="trxForm">
+                    <div class="form-group">
+                        <label>Nama Reseller</label>
+                        <input type="text" id="t_reseller" placeholder="Cth: MAJU JAYA CELL" required list="resellerList">
+                        <datalist id="resellerList"></datalist>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Produk</label>
+                            <select id="t_produk" required>
+                                <option value="Pulsa">Pulsa</option>
+                                <option value="Paket Kuota">Paket Kuota</option>
+                                <option value="Token PLN">Token PLN</option>
+                                <option value="Game">Game</option>
+                                <option value="Lainnya">Lainnya...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tujuan / SN</label>
+                            <input type="text" id="t_tujuan" placeholder="0812xxx" required>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Harga Modal</label>
+                            <input type="number" id="t_modal" placeholder="50000" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Harga Jual</label>
+                            <input type="number" id="t_jual" placeholder="52000" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Status Pembayaran</label>
+                        <select id="t_status" required>
+                            <option value="Lunas">Lunas (Selesai)</option>
+                            <option value="Bon">Kasbon (Hutang)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-submit">+ Simpan Transaksi</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>2. Input Pembayaran / Cicilan Bon</h2>
+                <form id="payForm">
+                    <div class="form-group">
+                        <label>Pilih Reseller yang Membayar Bon</label>
+                        <select id="p_reseller" required>
+                            <option value="">-- Pilih Reseller --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Nominal Pembayaran (Rp)</label>
+                        <input type="number" id="p_nominal" placeholder="Contoh: 100000" required>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+                        *Gunakan form ini jika reseller membayar sebagian / menyicil total hutang mereka.
+                    </p>
+                    <button type="submit" class="btn-submit btn-pay">💳 Catat Pembayaran Bon</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="actions-bar">
+                <div class="filter-section">
+                    <div>
+                        <label style="font-weight: 600; font-size: 12px; display: block; margin-bottom: 4px;">Pilih Buku Reseller:</label>
+                        <select id="filterReseller" onchange="renderData()">
+                            <option value="ALL">Tampilkan Semua Data Global</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="export-group">
+                    <button class="btn-export" onclick="exportData('trx')">
+                        📊 Export Transaksi (CSV)
+                    </button>
+                    <button class="btn-export" style="background-color:#3B82F6;" onclick="exportData('pay')">
+                        💰 Export Pembayaran (CSV)
+                    </button>
+                </div>
+            </div>
+
+            <div class="reseller-summary" id="resellerSummary">
+                <h3 style="font-size: 14px; margin-bottom: 15px; color: var(--secondary-color);" id="summaryTitle">Ringkasan Piutang: -</h3>
+                <div class="summary-grid">
+                    <div class="summary-box">
+                        <h4>Total Bon (Hutang Awal)</h4>
+                        <p id="sumBon">Rp 0</p>
+                    </div>
+                    <div class="summary-box">
+                        <h4>Total Telah Dibayar</h4>
+                        <p id="sumPay" style="color: var(--success-color);">Rp 0</p>
+                    </div>
+                    <div class="summary-box sisa-bon">
+                        <h4>Sisa Bon (Belum Lunas)</h4>
+                        <p id="sumSisa">Rp 0</p>
+                    </div>
+                </div>
+            </div>
+
+            <h2>Riwayat Transaksi Jual-Beli</h2>
+            <div class="table-responsive">
+                <table id="tableTrx">
+                    <thead>
+                        <tr>
+                            <th>Tgl</th>
+                            <th>Reseller</th>
+                            <th>Produk/Tujuan</th>
+                            <th>Modal</th>
+                            <th>Jual (Tagihan)</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bodyTrx"></tbody>
+                </table>
+            </div>
+
+            <h2 style="margin-top: 20px;">Riwayat Cicilan / Pembayaran Bon</h2>
+            <div class="table-responsive">
+                <table id="tablePay">
+                    <thead>
+                        <tr>
+                            <th>Tgl Bayar</th>
+                            <th>Reseller</th>
+                            <th>Nominal Dibayar</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bodyPay"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="historyModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <div class="modal-header">
+                <h3 id="modalTitle">Detail</h3>
+                <p id="modalDesc">Penjelasan dari mana angka ini didapatkan.</p>
+            </div>
+            <div class="modal-body">
+                <ul class="history-list" id="modalList">
+                    </ul>
+                <div class="history-total" id="modalTotal">Total: Rp 0</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const formatRp = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
+        const formatTgl = (date) => {
+            const d = new Date(date);
+            return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+        };
+
+        // --- SUBMIT TRANSAKSI BARU ---
+        document.getElementById('trxForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const trxBaru = {
+                id: Date.now(),
+                tgl: new Date(),
+                reseller: document.getElementById('t_reseller').value.toUpperCase(),
+                produk: document.getElementById('t_produk').value,
+                tujuan: document.getElementById('t_tujuan').value,
+                modal: parseInt(document.getElementById('t_modal').value),
+                jual: parseInt(document.getElementById('t_jual').value),
+                status: document.getElementById('t_status').value
+            };
+            trxBaru.laba = trxBaru.jual - trxBaru.modal;
+
+            let dbTrx = JSON.parse(localStorage.getItem('gf_trx')) || [];
+            dbTrx.unshift(trxBaru);
+            localStorage.setItem('gf_trx', JSON.stringify(dbTrx));
+
+            // Reset form
+            document.getElementById('t_tujuan').value = '';
+            document.getElementById('t_modal').value = '';
+            document.getElementById('t_jual').value = '';
+            
+            updateDropdowns(); renderData();
+        });
+
+        // --- SUBMIT PEMBAYARAN BON ---
+        document.getElementById('payForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const payBaru = {
+                id: Date.now(),
+                tgl: new Date(),
+                reseller: document.getElementById('p_reseller').value,
+                nominal: parseInt(document.getElementById('p_nominal').value)
+            };
+
+            let dbPay = JSON.parse(localStorage.getItem('gf_pay')) || [];
+            dbPay.unshift(payBaru);
+            localStorage.setItem('gf_pay', JSON.stringify(dbPay));
+
+            document.getElementById('p_nominal').value = '';
+            renderData();
+        });
+
+        // --- HAPUS DATA ---
+        function hapusTrx(id) {
+            if(confirm('Hapus transaksi ini?')) {
+                let db = JSON.parse(localStorage.getItem('gf_trx')) || [];
+                localStorage.setItem('gf_trx', JSON.stringify(db.filter(i => i.id !== id)));
+                updateDropdowns(); renderData();
+            }
+        }
+        function hapusPay(id) {
+            if(confirm('Hapus catatan pembayaran ini?')) {
+                let db = JSON.parse(localStorage.getItem('gf_pay')) || [];
+                localStorage.setItem('gf_pay', JSON.stringify(db.filter(i => i.id !== id)));
+                renderData();
+            }
+        }
+
+        // --- UPDATE DROPDOWNS RESELLER ---
+        function updateDropdowns() {
+            let dbTrx = JSON.parse(localStorage.getItem('gf_trx')) || [];
+            let resellers = [...new Set(dbTrx.map(item => item.reseller))];
+            
+            const filterRes = document.getElementById('filterReseller');
+            const payRes = document.getElementById('p_reseller');
+            const dataList = document.getElementById('resellerList');
+            
+            let currFilter = filterRes.value;
+
+            filterRes.innerHTML = '<option value="ALL">Tampilkan Semua Data Global</option>';
+            payRes.innerHTML = '<option value="">-- Pilih Reseller --</option>';
+            dataList.innerHTML = '';
+
+            resellers.forEach(r => {
+                filterRes.innerHTML += `<option value="${r}">${r}</option>`;
+                payRes.innerHTML += `<option value="${r}">${r}</option>`;
+                dataList.innerHTML += `<option value="${r}">`;
+            });
+
+            if(resellers.includes(currFilter)) filterRes.value = currFilter;
+        }
+
+        // --- RENDER SEMUA DATA & LOGIKA PIUTANG ---
+        function renderData() {
+            let dbTrx = JSON.parse(localStorage.getItem('gf_trx')) || [];
+            let dbPay = JSON.parse(localStorage.getItem('gf_pay')) || [];
+            const filterVal = document.getElementById('filterReseller').value;
+
+            // Kalkulasi Global Dashboard
+            let gOmset = 0, gProfit = 0, gTotalBon = 0, gTotalPay = 0;
+            dbTrx.forEach(t => { gOmset += t.jual; gProfit += t.laba; if(t.status === 'Bon') gTotalBon += t.jual; });
+            dbPay.forEach(p => gTotalPay += p.nominal);
+            
+            document.getElementById('globalOmset').innerText = formatRp(gOmset);
+            document.getElementById('globalProfit').innerText = formatRp(gProfit);
+            document.getElementById('globalPiutang').innerText = formatRp(gTotalBon - gTotalPay);
+
+            // Filter Data untuk Tabel
+            let viewTrx = dbTrx;
+            let viewPay = dbPay;
+            const summaryBox = document.getElementById('resellerSummary');
+
+            if(filterVal === 'ALL') {
+                summaryBox.style.display = 'none';
+            } else {
+                summaryBox.style.display = 'block';
+                document.getElementById('summaryTitle').innerText = `Ringkasan Piutang: ${filterVal}`;
+                viewTrx = dbTrx.filter(t => t.reseller === filterVal);
+                viewPay = dbPay.filter(p => p.reseller === filterVal);
+
+                let rBon = 0, rPay = 0;
+                viewTrx.forEach(t => { if(t.status === 'Bon') rBon += t.jual; });
+                viewPay.forEach(p => { rPay += p.nominal; });
+                let rSisa = rBon - rPay;
+
+                document.getElementById('sumBon').innerText = formatRp(rBon);
+                document.getElementById('sumPay').innerText = formatRp(rPay);
+                
+                let sisaElem = document.getElementById('sumSisa');
+                sisaElem.innerText = formatRp(rSisa);
+                if(rSisa <= 0) {
+                    sisaElem.style.color = 'var(--success-color)';
+                    sisaElem.innerText = 'Rp 0 (LUNAS)';
+                } else {
+                    sisaElem.style.color = 'var(--danger-color)';
+                }
+            }
+
+            // Render Tabel
+            const tbodyTrx = document.getElementById('bodyTrx');
+            tbodyTrx.innerHTML = '';
+            if(viewTrx.length === 0) tbodyTrx.innerHTML = '<tr><td colspan="7" style="text-align:center;">Tidak ada transaksi</td></tr>';
+            viewTrx.forEach(t => {
+                let badge = t.status === 'Lunas' ? 'badge-lunas' : 'badge-bon';
+                tbodyTrx.innerHTML += `
+                    <tr>
+                        <td>${formatTgl(t.tgl)}</td>
+                        <td><strong>${t.reseller}</strong></td>
+                        <td>${t.produk}<br><span style="font-size:11px;color:#64748B;">${t.tujuan}</span></td>
+                        <td>${formatRp(t.modal)}</td>
+                        <td><strong style="color:#0A2540;">${formatRp(t.jual)}</strong></td>
+                        <td><span class="badge ${badge}">${t.status}</span></td>
+                        <td><button class="btn-delete" onclick="hapusTrx(${t.id})">Hapus</button></td>
+                    </tr>
+                `;
+            });
+
+            const tbodyPay = document.getElementById('bodyPay');
+            tbodyPay.innerHTML = '';
+            if(viewPay.length === 0) tbodyPay.innerHTML = '<tr><td colspan="4" style="text-align:center;">Belum ada riwayat pembayaran bon</td></tr>';
+            viewPay.forEach(p => {
+                tbodyPay.innerHTML += `
+                    <tr>
+                        <td>${formatTgl(p.tgl)}</td>
+                        <td><strong>${p.reseller}</strong></td>
+                        <td style="color:var(--success-color); font-weight:bold;">+ ${formatRp(p.nominal)}</td>
+                        <td><button class="btn-delete" onclick="hapusPay(${p.id})">Hapus</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- FITUR MODAL (HISTORY BREAKDOWN) ---
+        function openModal(type) {
+            let dbTrx = JSON.parse(localStorage.getItem('gf_trx')) || [];
+            let dbPay = JSON.parse(localStorage.getItem('gf_pay')) || [];
+            
+            const title = document.getElementById('modalTitle');
+            const desc = document.getElementById('modalDesc');
+            const list = document.getElementById('modalList');
+            const total = document.getElementById('modalTotal');
+            
+            list.innerHTML = '';
+            let sum = 0;
+
+            if(type === 'omset') {
+                title.innerText = 'Rincian Asal Omset';
+                desc.innerText = 'Akumulasi dari "Harga Jual" seluruh transaksi (baik yang Lunas maupun Bon).';
+                dbTrx.forEach(t => {
+                    list.innerHTML += `<li><span>${formatTgl(t.tgl)} - ${t.reseller}</span> <strong>${formatRp(t.jual)}</strong></li>`;
+                    sum += t.jual;
+                });
+                total.innerText = `Total Omset: ${formatRp(sum)}`;
+            } 
+            else if(type === 'laba') {
+                title.innerText = 'Rincian Asal Laba Bersih';
+                desc.innerText = 'Didapat dari rumus: (Harga Jual - Harga Modal) setiap transaksi.';
+                dbTrx.forEach(t => {
+                    list.innerHTML += `<li><span>${formatTgl(t.tgl)} - ${t.reseller}</span> <strong style="color:var(--success-color)">+${formatRp(t.laba)}</strong></li>`;
+                    sum += t.laba;
+                });
+                total.innerText = `Total Laba: ${formatRp(sum)}`;
+            } 
+            else if(type === 'piutang') {
+                title.innerText = 'Rincian Perhitungan Piutang';
+                desc.innerText = 'Total transaksi berstatus "Kasbon" dikurangi Total "Pembayaran Cicilan".';
+                
+                let tBon = 0, tPay = 0;
+                list.innerHTML += `<div style="font-weight:bold; margin-bottom:5px;">Daftar Transaksi Bon (+):</div>`;
+                dbTrx.filter(t => t.status === 'Bon').forEach(t => {
+                    list.innerHTML += `<li><span>${formatTgl(t.tgl)} - ${t.reseller}</span> <strong style="color:var(--danger-color)">${formatRp(t.jual)}</strong></li>`;
+                    tBon += t.jual;
+                });
+
+                list.innerHTML += `<div style="font-weight:bold; margin-top:15px; margin-bottom:5px;">Daftar Cicilan Masuk (-):</div>`;
+                dbPay.forEach(p => {
+                    list.innerHTML += `<li><span>${formatTgl(p.tgl)} - ${p.reseller}</span> <strong style="color:var(--success-color)">- ${formatRp(p.nominal)}</strong></li>`;
+                    tPay += p.nominal;
+                });
+
+                sum = tBon - tPay;
+                total.innerText = `Sisa Piutang Berjalan: ${formatRp(sum)}`;
+            }
+
+            if(list.innerHTML === '') list.innerHTML = '<li><span style="color:#64748B">Belum ada data tersedia.</span></li>';
+
+            const modal = document.getElementById('historyModal');
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('historyModal').classList.remove('show');
+        }
+        // Tutup modal jika klik di luar kotak putih
+        window.onclick = function(event) {
+            const modal = document.getElementById('historyModal');
+            if (event.target == modal) { closeModal(); }
+        }
+
+        // --- FITUR EXPORT CSV ---
+        function exportData(type) {
+            let data = [];
+            let csvContent = "";
+            let filename = "";
+
+            if(type === 'trx') {
+                data = JSON.parse(localStorage.getItem('gf_trx')) || [];
+                if(data.length === 0) return alert("Belum ada data Transaksi untuk diexport!");
+                
+                csvContent = "ID,Tanggal,Nama Reseller,Produk,Tujuan,Harga Modal,Harga Jual,Laba Bersih,Status\n";
+                data.forEach(row => {
+                    let d = new Date(row.tgl).toLocaleString('id-ID').replace(/,/g, '');
+                    csvContent += `${row.id},${d},"${row.reseller}","${row.produk}","${row.tujuan}",${row.modal},${row.jual},${row.laba},${row.status}\n`;
+                });
+                filename = "GoFast_Data_Transaksi.csv";
+            } else {
+                data = JSON.parse(localStorage.getItem('gf_pay')) || [];
+                if(data.length === 0) return alert("Belum ada data Pembayaran untuk diexport!");
+                
+                csvContent = "ID,Tanggal Bayar,Nama Reseller,Nominal Dibayar\n";
+                data.forEach(row => {
+                    let d = new Date(row.tgl).toLocaleString('id-ID').replace(/,/g, '');
+                    csvContent += `${row.id},${d},"${row.reseller}",${row.nominal}\n`;
+                });
+                filename = "GoFast_Data_Pembayaran.csv";
+            }
+
+            // Generate Blob for Download
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", filename);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+
+        window.onload = () => { updateDropdowns(); renderData(); };
+    </script>
+</body>
+</html>
